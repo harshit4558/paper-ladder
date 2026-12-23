@@ -7,7 +7,7 @@ import { ladder } from '../data/current'
 import { rungOf, rungs } from '../data/rungs'
 import { climb, isKnown, type Progress } from '../engine/progress'
 import { bus, now, send, useStill, view } from '../store'
-import { AT, LAST, PAGE, RADIUS, RISE, TURN } from './places'
+import { AT, FIGURE, LAST, PAGE, RADIUS, RISE, TURN } from './places'
 import { Landscape, Sentence, Swarm } from './Swarm'
 
 const angle = (i: number) => i * TURN
@@ -118,15 +118,17 @@ function Threads({ progress, focus, under }: { progress: Progress; focus?: strin
 
 // Bottom and top colour of the sky in each scene.
 const moods = [['#0a2a33', '#04121a'], ['#12454f', '#062530'], ['#4a1f4d', '#160a22'], ['#5a2415', '#170908'], ['#5a2415', '#170908']].map(m => m.map(c => new THREE.Color(c).convertLinearToSRGB()))
+const tones = [['#12454f', '#062530'], ['#4a1f4d', '#160a22'], ['#5a2415', '#170908'], ['#1f3a63', '#0a1226'], ['#4f4212', '#181206'], ['#0f4a3c', '#04201b']].map(m => m.map(c => new THREE.Color(c).convertLinearToSRGB())), low = tones[0]![0]!.clone(), high = tones[0]![1]!.clone()
 function Sky() {
   const mat = useRef<THREE.ShaderMaterial>(null), { size } = useThree()
   const uniforms = useMemo(() => ({ uUp: { value: 0 }, uRatio: { value: 1 }, uTime: { value: 0 }, uLow: { value: new THREE.Color() }, uHigh: { value: new THREE.Color() } }), [])
   const still = useStill()
   useFrame((_, dt) => {
     const u = mat.current?.uniforms; if (!u) return // the renderer keeps its own copy, so write to that one
-    const s = now.stage, a = Math.min(3, Math.floor(s)), f = THREE.MathUtils.smoothstep(s - a, 0.15, 0.85)
+    const s = now.stage, tone = tones[view.mood % tones.length]!, ease = still ? 1 : 1 - Math.exp(-dt * 2), a = Math.min(3, Math.floor(s)), f = THREE.MathUtils.smoothstep(s - a, 0.15, 0.85)
     u.uLow!.value.copy(moods[a]![0]!).lerp(moods[a + 1]![0]!, f); u.uHigh!.value.copy(moods[a]![1]!).lerp(moods[a + 1]![1]!, f)
-    u.uUp!.value = s > 3 ? s - 3 : Math.abs(s - 1) < 0.02 ? THREE.MathUtils.smoothstep(now.rung, LAST - 2.2, LAST) : 0; u.uRatio!.value = size.width / size.height; if (!still) u.uTime!.value += Math.min(dt, 0.05)
+    low.lerp(tone[0]!, ease); high.lerp(tone[1]!, ease); u.uLow!.value.lerp(low, now.figure); u.uHigh!.value.lerp(high, now.figure)
+    u.uUp!.value = (1 - now.figure) * (s > 3 ? s - 3 : Math.abs(s - 1) < 0.02 ? THREE.MathUtils.smoothstep(now.rung, LAST - 2.2, LAST) : 0); u.uRatio!.value = size.width / size.height; if (!still) u.uTime!.value += Math.min(dt, 0.05)
   })
   return (
     <mesh frustumCulled={false} renderOrder={-10}>
@@ -187,12 +189,13 @@ function pose(stage: number, i: number, wide: boolean): Pose {
   const end = THREE.MathUtils.smoothstep(i, LAST - 1, LAST)
   return [angle(i) + 0.16, RADIUS + 5.7 + end * 0.5, i * RISE + 0.35, RADIUS * 0.55, i * RISE + 0.35 * (1 - end), 0.2]
 }
+const near: Pose = [FRONT, 19.5, FIGURE + 0.4, 0, FIGURE, 0.315], hero: Pose = [FRONT, 18, FIGURE + 0.4, 0, FIGURE - 0.4, 0]
 function Rig({ still }: { still: boolean }) {
   const { camera, size, invalidate, gl } = useThree(), px = useRef(0), py = useRef(0), lamp = useRef<THREE.DirectionalLight>(null)
   useEffect(() => { view.wake = () => invalidate(); invalidate(); return () => { view.wake = () => {} } }, [invalidate])
   useEffect(() => {
-    const at = (e: PointerEvent) => { view.px = e.clientX / innerWidth - 0.5; view.py = e.clientY / innerHeight - 0.5 }
-    const down = (e: PointerEvent) => { at(e); if (e.target === gl.domElement && now.stage < 0.6) requestAnimationFrame(() => requestAnimationFrame(() => send('burst'))) }
+    const at = (e: PointerEvent) => { if (e.buttons && e.type === 'pointermove' && e.target === gl.domElement && now.figure > 0.5) view.spin += e.movementX * 0.008; view.px = e.clientX / innerWidth - 0.5; view.py = e.clientY / innerHeight - 0.5 }
+    const down = (e: PointerEvent) => { at(e); if (e.target === gl.domElement && (now.stage < 0.6 || now.figure > 0.5)) requestAnimationFrame(() => requestAnimationFrame(() => send('burst'))) }
     addEventListener('pointermove', at); addEventListener('pointerdown', down)
     return () => { removeEventListener('pointermove', at); removeEventListener('pointerdown', down) }
   }, [gl])
@@ -201,8 +204,9 @@ function Rig({ still }: { still: boolean }) {
     now.stage += (view.stage - now.stage) * k; now.rung += (view.rung - now.rung) * k
     if (Math.abs(view.stage - now.stage) < 0.0005) now.stage = view.stage
     if (!still) { px.current += (view.px - px.current) * k; py.current += (view.py - py.current) * k }
+    now.figure += (view.figure - now.figure) * (still ? 1 : 1 - Math.exp(-dt * 2.6)); if (Math.abs(view.figure - now.figure) < 0.002) now.figure = view.figure
     const s = Math.min(Math.floor(now.stage), 3), f = THREE.MathUtils.smootherstep(now.stage - s, 0, 1), from = pose(s, now.rung, wide), to = pose(s + 1, now.rung, wide)
-    const [a0, d, h, across, up, shift] = from.map((v, n) => v + (to[n]! - v) * f) as Pose, a = a0 + px.current * 0.34
+    const [a0, d, h, across, up, shift] = from.map((v, n) => v + (to[n]! - v) * f).map((v, n) => v + ((wide ? near : hero)[n]! - v) * THREE.MathUtils.smootherstep(now.figure, 0, 1)) as Pose, a = a0 + px.current * 0.34
     c.position.set(Math.sin(a) * d, h - py.current * 1.1, Math.cos(a) * d)
     c.lookAt(Math.sin(a0) * across, up, Math.cos(a0) * across)
     c.fov = wide ? 38 : 50; c.setViewOffset(size.width, size.height, wide ? -size.width * shift : 0, wide ? 0 : size.height * 0.17, size.width, size.height)
@@ -257,5 +261,7 @@ export default function World(p: Props) {
   const [ready, setReady] = useState(false)
   useEffect(() => { Promise.all([document.fonts.load('700 58px "Bricolage Grotesque Variable"'), document.fonts.load('400 30px "Atkinson Hyperlegible Next Variable"')]).finally(() => setReady(true)) }, [])
   const [able] = useState(hasWebGL)
-  return <div className={`world${p.active ? '' : ' off'}`} aria-hidden="true">{ready && able && <Safe><Scene {...p} /></Safe>}</div>
+  const [covered, setCovered] = useState(false) // on phones the text slides over the picture, so stop drawing it
+  useEffect(() => { const f = () => setCovered(!p.active && innerWidth <= 860 && scrollY > innerHeight * 0.75); f(); addEventListener('scroll', f, { passive: true }); addEventListener('resize', f); return () => { removeEventListener('scroll', f); removeEventListener('resize', f) } }, [p.active])
+  return <div className={`world${covered ? ' off' : ''}`} aria-hidden="true">{ready && able && <Safe><Scene {...p} active={!covered} /></Safe>}</div>
 }

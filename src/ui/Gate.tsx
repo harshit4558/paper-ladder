@@ -4,7 +4,7 @@ import { parseAnswer } from '../data/lessons/bank'
 import type { Lesson } from '../data/lessons/types'
 import { climb, GATE_STREAK, nextStreak, passGate } from '../engine/progress'
 import { rng } from '../engine/rng'
-import { save, useSaved } from '../store'
+import { figure, save, send, useSaved } from '../store'
 import { Rich } from './Rich'
 
 export function Gate({ lesson }: { lesson: Lesson }) {
@@ -22,6 +22,7 @@ export function Gate({ lesson }: { lesson: Lesson }) {
     setBad(v === null); if (v === null) return
     const right = Math.abs(v - q.answer) <= q.tolerance, s = nextStreak(streak, right)
     setResult(right ? 'right' : 'wrong'); setStreak(s)
+    figure(s >= GATE_STREAK ? 'gate:3' : `gate:${s}`, 9 + s); if (right) send('burst')
     if (s >= GATE_STREAK) save({ progress: passGate(progress, lesson.id, Date.now()) })
   }
   const onward = climb(ladder, progress)[0]

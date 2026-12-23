@@ -9,7 +9,9 @@
     "test": "vitest run",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "ladder": "vite-node scripts/ladder.ts"
+    "ladder": "vite-node scripts/ladder.ts",
+    "build:server": "vite build --config vite.server.ts",
+    "serve": "node dist-server/main.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

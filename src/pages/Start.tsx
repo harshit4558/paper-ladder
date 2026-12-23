@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ladder } from '../data/current'
 import { answerPlacement, climb, nextQuestion, type Progress } from '../engine/progress'
 import { rng, shuffle } from '../engine/rng'
-import { look, save } from '../store'
+import { look, save, send } from '../store'
 import { Rich } from '../ui/Rich'
 import { rungOf } from '../data/rungs'
 
@@ -13,7 +13,7 @@ export default function Start({ onDraft }: { onDraft: (p: Progress | null) => vo
   useEffect(() => { onDraft(p); return () => onDraft(null) }, [p, onDraft])
   useEffect(() => { look(id ? rungOf(id) : rungOf(climb(ladder, p)[0] ?? 'paper')); if (asked) head.current?.focus() }, [id, asked, p])
   const left = ladder.concepts.filter(c => c.question && !p[c.id]).length
-  const go = () => { setP(answerPlacement(ladder, p, id!, picked === q!.right)); setAsked(asked + 1); setPicked(null) }
+  const go = () => { send('burst'); setP(answerPlacement(ladder, p, id!, picked === q!.right)); setAsked(asked + 1); setPicked(null) }
   if (!q) {
     const todo = climb(ladder, p), known = ladder.concepts.length - 1 - todo.length
     return <main className="stage"><div className="card">

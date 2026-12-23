@@ -46,3 +46,14 @@ export function reviewDue(m: Mark | undefined, now: number): boolean {
 
 export const GATE_STREAK = 3
 export const nextStreak = (streak: number, right: boolean) => (right ? streak + 1 : 0)
+
+const RANK = { missing: 0, assumed: 1, shown: 2 }
+/** Joins progress from two devices. Nothing learned on either is lost. */
+export function merge(a: Progress, b: Progress): Progress {
+  const out = { ...a }
+  for (const [id, m] of Object.entries(b)) {
+    const o = out[id]
+    if (!o || (m.passedAt ?? -1) > (o.passedAt ?? -1) || ((m.passedAt ?? -1) === (o.passedAt ?? -1) && RANK[m.state] > RANK[o.state])) out[id] = { ...m, ...(o?.passes || m.passes ? { passes: Math.max(o?.passes ?? 0, m.passes ?? 0) } : {}) }
+  }
+  return out
+}

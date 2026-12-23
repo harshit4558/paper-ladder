@@ -27,6 +27,26 @@ npm install
 npm run dev
 ```
 
+## Run the server
+Adds accounts, syncing, share links and writing in the background. Needs Node 23.4 or newer.
+
+```bash
+npm run build && npm run build:server
+LOCAL=1 npm run serve            # http://localhost:8787
+npm run serve reviewer <name>    # lets an account approve shared ladders
+```
+
+| Setting | Default | What it does |
+|---|---|---|
+| `WRITES` | off | `1` writes ladders with the server's own Claude key (`ANTHROPIC_API_KEY`) |
+| `MONTHLY_DOLLARS` | 20 | Most the server may spend in a calendar month |
+| `DAILY_LADDERS`, `DAILY_LESSONS` | 3, 20 | Allowance for each person |
+| `DATABASE` | `data/ladder.db` | Keep this on a disk that survives restarts, and back it up |
+| `BEHIND_PROXY` | off | `1` when a host's proxy sets `X-Forwarded-For` |
+| `LOCAL` | off | `1` for plain http on this computer only |
+
+The `Dockerfile` runs the same thing on any host. It must be served over https.
+
 ## Check it
 ```bash
 npm test                 # engine, gate answers, maths and Python solutions (needs python3)
@@ -34,6 +54,8 @@ npm run build
 npm run preview -- --port 4317
 mkdir -p /tmp/paper-ladder-shots   # the next two need Google Chrome
 node tests/browser.mjs http://localhost:4317/ /tmp/paper-ladder-shots
+npx vite-node tests/serve.ts 4318 &   # the real server with a stand-in for Claude
+node tests/accounts.mjs http://localhost:4318/ /tmp/paper-ladder-shots
 node tests/papers.mjs http://localhost:4317/ /tmp/paper-ladder-shots    # the upload journey, with a stand-in for Claude
 ```
 

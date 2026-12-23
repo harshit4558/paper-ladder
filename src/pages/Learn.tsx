@@ -1,7 +1,10 @@
-import { useEffect } from 'react'
+import { useRef } from 'react'
 import { ladder, mine } from '../data/current'
 import { lessons } from '../data/current'
 import { Gate } from '../ui/Gate'
+import { hasShape } from '../ui/figures'
+import { useFigures } from '../ui/useFigures'
+import { useStill } from '../store'
 import { Rich } from '../ui/Rich'
 import { AttentionWidget, DotWidget, EmbeddingWidget, SoftmaxWidget, SpreadWidget, VectorWidget } from '../ui/Widgets'
 
@@ -9,11 +12,13 @@ const parts = ['Goals', 'Before you start', 'The idea', 'Worked examples', 'Your
 const widgets = { vectors: VectorWidget, spread: SpreadWidget, embeddings: EmbeddingWidget, dot: DotWidget, softmax: SoftmaxWidget, attention: AttentionWidget }
 export default function Learn({ id }: { id: string }) {
   const l = lessons[id]!, c = ladder.get(id), W = l.widget && widgets[l.widget]
-  useEffect(() => { scrollTo(0, 0) }, [id])
+  const root = useRef<HTMLElement>(null), still = useStill(), formula = `text:${c.formula}`, own = hasShape(id) ? id : formula
+  const shapes = [own, 'steps', own, own === formula ? 'knot' : formula, 'text:?', 'text:{ }', 'cube', 'book', 'page', 'gate:0']
+  useFigures(root, still, own, [id, still])
   const jump = (n: number) => { const el = document.getElementById(`part-${n}`); el?.scrollIntoView(); el?.focus({ preventScroll: true }) }
-  const H = ({ n }: { n: number }) => <h2 id={`part-${n}`} tabIndex={-1}>{parts[n]}</h2>
+  const H = ({ n }: { n: number }) => <h2 id={`part-${n}`} tabIndex={-1} data-figure={shapes[n]}>{parts[n]}</h2>
   return (
-    <main className="learn">
+    <main className="learn" ref={root}>
       <nav aria-label="In this lesson"><a href={`#ladder-${id}`}>← Ladder</a><ol>{parts.map((p, n) => <li key={p}><button onClick={() => jump(n)}>{p}</button></li>)}</ol></nav>
       <article>
         <header><h1>{c.title}</h1><p className="lead">{c.line}</p><p className="note">About {l.minutes} minutes, plus the project.</p>{mine && <p className="note">Claude wrote this lesson. Its gate questions were answered twice and matched. Nobody has reviewed the rest, and the code hasn’t been run.</p>}</header>

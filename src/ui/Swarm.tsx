@@ -4,10 +4,11 @@ import * as THREE from 'three'
 import { asks, attend, words } from '../data/sentence'
 import { descend, EDGE, hill, isFlat, lowest } from '../engine/hill'
 import { bus, now, send, useStill, view } from '../store'
-import { AT, LAST, PAGE, RADIUS, RISE, TURN } from './places'
+import { figure } from './figures'
+import { AT, FIGURE, LAST, PAGE, RADIUS, RISE, TURN } from './places'
 
 const vertex = `
-  attribute vec4 aSeed; attribute vec2 aCell;
+  attribute vec4 aSeed; attribute vec2 aCell; attribute vec4 aFrom; attribute vec4 aTo; uniform float uFigure, uMorph, uTurn;
   uniform float uStage, uTime, uSrc, uSize; uniform float uW[7]; uniform vec3 uMouse; uniform float uClear; uniform vec4 uBurst;
   varying vec3 vTint; varying float vLight; varying float vGlow;
   const float PI = 3.14159265;
@@ -55,9 +56,21 @@ const vertex = `
     p.xz += vec2(sin(whirl), cos(whirl))*fly*(1.2+aSeed.w*3.2);
     float size = mix(sa, sb, e) + fly*0.5;
 
+    // On reading pages the sheets leave the scene and build a figure instead.
+    float g = smoothstep(aSeed.z*0.45, aSeed.z*0.45+0.55, uFigure), m = smoothstep(aSeed.y*0.5, aSeed.y*0.5+0.5, uMorph), soar = sin(m*PI);
+    if (uFigure > 0.) {
+      vec4 fig = mix(aFrom, aTo, m); float swirl = aSeed.x*2.*PI + m*6., lost = step(0.95, aSeed.w), c = cos(uTurn), d = sin(uTurn);
+      vec3 fp = fig.xyz + vec3(sin(swirl), cos(swirl*1.3)*0.7, cos(swirl))*soar*(0.6+aSeed.w*2.2);
+      fp = mix(fp, vec3(sin(aSeed.x*44.+uTime*0.1)*4.2, cos(aSeed.y*37.+uTime*0.13)*4., sin(aSeed.z*50.)*3.), lost); // a few drift free
+      fp += 0.035*vec3(sin(uTime*1.1+aSeed.x*30.), cos(uTime*0.9+aSeed.y*30.), sin(uTime+aSeed.z*30.));
+      fp = vec3(c*fp.x + d*fp.z, fp.y, c*fp.z - d*fp.x);
+      p = mix(p, fp + vec3(0., ${FIGURE.toFixed(1)}, 0.), g) + vec3(sin(whirl), 0., cos(whirl))*sin(g*PI)*3.;
+      size = mix(size, 0.66 + soar*0.4, g); hold = mix(hold, 0.72*(1.-soar)*(1.-lost), g); ga = mix(ga, fig.w*(1.-lost), g); gb = mix(gb, fig.w*(1.-lost), g);
+      na.xyz = mix(na.xyz, vec3(d, 0.15, c), g); nb.xyz = mix(nb.xyz, vec3(d, 0.15, c), g);
+    }
     vec4 seen = projectionMatrix*viewMatrix*vec4(p, 1.); float dist = distance(cameraPosition, p); // keep the words readable
     size *= mix(1., smoothstep(-0.30, 0.0, seen.x/seen.w), uClear);
-    size *= smoothstep(2., 4.5, dist)*mix(1., smoothstep(5.2, 6.2, dist), smoothstep(0.5, 0.95, 1.-abs(s-1.)));
+    size *= smoothstep(2., 4.5, dist)*mix(1., smoothstep(5.2, 6.2, dist), smoothstep(0.5, 0.95, 1.-abs(s-1.))*(1.-g));
     vec3 away = p-uMouse; float near = exp(-dot(away,away)*mix(0.75, 1.6, hold))*(1.-smoothstep(3.3, 3.8, s));
     p += normalize(away+0.0001)*near*mix(1.0, 0.0, step(2.5,s)*step(s,3.5));
     p.y += near*0.35*step(2.5,s)*step(s,3.5);
@@ -92,9 +105,10 @@ export function Swarm({ count }: { count: number }) {
     const cols = Math.floor(Math.sqrt(count)), rows = Math.ceil(count / cols)
     for (let i = 0; i < count; i++) cell.set([((i % cols) + 0.5) / cols, (Math.floor(i / cols) + 0.5) / rows], i * 2)
     g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seed, 4)); g.setAttribute('aCell', new THREE.InstancedBufferAttribute(cell, 2))
+    for (const k of ['aFrom', 'aTo']) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4))
     const m = new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, side: THREE.DoubleSide, uniforms: {
       uStage: { value: 0 }, uTime: { value: 20 }, uSrc: { value: 2.9 }, uSize: { value: 0.092 * Math.sqrt(13000 / count) ** 0.6 }, uW: { value: w.current },
-      uClear: { value: 0 }, uMouse: { value: new THREE.Vector3(0, -99, 0) }, uBurst: { value: new THREE.Vector4(0, -99, 0, 9) } } })
+      uClear: { value: 0 }, uFigure: { value: 0 }, uMorph: { value: 1 }, uTurn: { value: 0 }, uMouse: { value: new THREE.Vector3(0, -99, 0) }, uBurst: { value: new THREE.Vector4(0, -99, 0, 9) } } })
     return { geometry: g, material: m }
   }, [count])
   useEffect(() => () => { geometry.dispose(); material.dispose() }, [geometry, material])
@@ -102,16 +116,31 @@ export function Swarm({ count }: { count: number }) {
     const burst = () => { if (!still) material.uniforms.uBurst!.value.set(...material.uniforms.uMouse!.value.toArray(), 0) }
     bus.addEventListener('burst', burst); return () => bus.removeEventListener('burst', burst)
   }, [material, still])
+  useEffect(() => {
+    let shown = ''
+    const change = () => {
+      if (!view.shape || view.shape === shown) return
+      shown = view.shape
+      const from = geometry.getAttribute('aFrom') as THREE.InstancedBufferAttribute, to = geometry.getAttribute('aTo') as THREE.InstancedBufferAttribute, u = material.uniforms, m = now.figure < 0.02 ? 1 : u.uMorph!.value as number
+      const a = from.array as Float32Array, b = to.array as Float32Array, seed = geometry.getAttribute('aSeed').array
+      for (let i = 0; i < a.length; i++) { const w = THREE.MathUtils.smoothstep(m, seed[i - (i % 4) + 1]! * 0.5, seed[i - (i % 4) + 1]! * 0.5 + 0.5); a[i] = a[i]! + (b[i]! - a[i]!) * w } // carry on from wherever each sheet is
+      b.set(figure(shown, count)); if (now.figure < 0.02) a.set(b)
+      from.needsUpdate = to.needsUpdate = true; u.uMorph!.value = still ? 1 : 0; view.wake()
+    }
+    change(); bus.addEventListener('figure', change); return () => bus.removeEventListener('figure', change)
+  }, [geometry, material, count, still])
   useFrame(({ camera, size }, raw) => {
     const dt = Math.min(raw, 0.05), k = still ? 1 : 1 - Math.exp(-dt * 4), u = material.uniforms
     u.uStage!.value = now.stage; if (!still) u.uTime!.value += dt
+    u.uFigure!.value = now.figure; u.uMorph!.value = Math.min(1, u.uMorph!.value + dt / 1.5); view.spin *= Math.exp(-dt * 0.5)
+    u.uTurn!.value = Math.sin(view.turn) * 0.55 + view.spin + (still ? 0 : Math.sin(u.uTime!.value * 0.35) * 0.18)
     u.uBurst!.value.w += dt; u.uClear!.value = size.width > 860 ? 1 : 0
     const goal = attend(view.word); goal.forEach((v, i) => { w.current[i]! += (v - w.current[i]!) * k }); u.uW!.value = w.current
     u.uSrc!.value += ((view.word - 3) * 1.45 - u.uSrc!.value) * k
     // Put the pointer on a plane through whatever the camera is looking at.
     const land = now.stage > 2.5 && now.stage < 3.5
-    camera.getWorldDirection(dir); mid.copy(camera.position).addScaledVector(dir, now.stage > 0.5 && now.stage < 1.5 ? 6.4 : 10)
-    if (land) plane.set(dir.set(0, 1, 0), -(AT[3] + 1)); else plane.setFromNormalAndCoplanarPoint(dir, mid)
+    camera.getWorldDirection(dir); mid.copy(camera.position).addScaledVector(dir, now.figure > 0.5 ? 19 : now.stage > 0.5 && now.stage < 1.5 ? 6.4 : 10)
+    if (land && now.figure < 0.5) plane.set(dir.set(0, 1, 0), -(AT[3] + 1)); else plane.setFromNormalAndCoplanarPoint(dir, mid)
     ray.setFromCamera(ndc.set(view.px * 2, -view.py * 2), camera)
     if (ray.ray.intersectPlane(plane, hit) && !still) u.uMouse!.value.lerp(hit, u.uMouse!.value.y < -90 ? 1 : 1 - Math.exp(-dt * 12))
   })

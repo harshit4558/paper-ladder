@@ -37,14 +37,30 @@ Everything runs in the visitor's browser with their own Claude key, so a public 
 | The PDF isn't stored | Papers can be private, and lessons work from the map |
 | Generated work says that nobody has reviewed it | The second check is still the same model, so it misses shared mistakes |
 
+## The server
+One Node process and one SQLite file. It serves the site and `/api`, so there is nothing else to run. The static copy on GitHub Pages still works without it.
+
+| Decision | Why |
+|---|---|
+| A name, a password and a one-time recovery code; no email | Nothing personal to leak, and no mail service to run |
+| Writing with the owner's key is off until `WRITES=1` | It spends real money |
+| Unfinished work counts at its full cap against the monthly budget | Many people starting at once can't push it over |
+| The server only fetches from arXiv; anything else is uploaded | Fetching any address would expose machines behind the server |
+| Share links are private until a reviewer approves them for the shelf, and any edit takes them off | Strangers' text never appears publicly without a person reading it |
+| Signing out stores everything, then clears the browser | Shared computers |
+
+## Motion
+One set of paper sheets does everything. On the home page it is five scenes. On reading pages it builds a figure for each section (`src/ui/figures.ts`): arrows, a bell curve, clusters, the formula itself, a gate whose lamps light as you answer. Generated lessons spell their own formula, so every paper gets its own figures. With reduced motion, figures change without flying.
+
 ## Build order
-- [x] A. Engine, Transformer ladder, website, first six lessons (a full path to queries, keys and values)
-- [x] B. Any-paper pipeline: upload or link, checked ladder, lessons on request, save and open files. Tested against a stand-in for the API; **not yet run on a real paper**
-- [ ] C. Run it on ten real papers from different fields, read the results, and tune the prompts
-- [ ] D. The other 12 Transformer lessons
-- [ ] E. Shared ladders: publish one that a person has reviewed
-- [ ] F. Audio
-- [ ] G. Accounts, and a server with its own key for people without one
+- [x] A. Engine, Transformer ladder, website, first six lessons
+- [x] B. Any-paper pipeline, tested against a stand-in for the API; **not yet run on a real paper**
+- [x] C. Server: accounts, sync, background writing, budgets, share links, reviewed shelf
+- [x] D. Figures and motion on every page
+- [ ] E. Put the server online (needs a host account)
+- [ ] F. Run ten real papers from different fields, read the results, tune the prompts
+- [ ] G. The other 12 Transformer lessons
+- [ ] H. Audio
 
 ## Rules for content
 - All ten RKTCA parts are present, or the lesson does not ship. A test enforces this.
