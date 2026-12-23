@@ -22,7 +22,7 @@ const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f
 export const useSaved = () => useSyncExternalStore(subscribe, () => state)
 
 const onHash = (f: () => void) => { addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }
-export const useRoute = () => useSyncExternalStore(onHash, () => location.hash.replace(/^#\/?/, ''))
+export const useRoute = () => useSyncExternalStore(onHash, () => location.hash.slice(1))
 
 const mq = matchMedia('(prefers-reduced-motion: reduce)')
 export const useStill = () => useSyncExternalStore(f => { mq.addEventListener('change', f); return () => mq.removeEventListener('change', f) }, () => mq.matches)

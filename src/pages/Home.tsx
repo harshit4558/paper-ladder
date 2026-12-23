@@ -21,13 +21,13 @@ export default function Home() {
     }, root)
     return () => ctx.revert()
   }, [still])
-  const start = placed ? <a className="button" href="#/ladder">Continue climbing</a> : <a className="button" href="#/start">Find my gaps</a>
+  const start = placed ? <a className="button" href="#ladder">Continue climbing</a> : <a className="button" href="#start">Find my gaps</a>
   return (
     <main ref={root} className="home">
       <section className="scene first"><div>
         <h1>Read the paper you can’t read yet.</h1>
         <p>Paper Ladder finds what you’re missing and teaches you that. Then you read the real thing.</p>
-        <p className="actions">{start}<a className="button line" href="#/ladder">Look around</a></p>
+        <p className="actions">{start}<a className="button line" href="#ladder">Look around</a></p>
       </div></section>
       <section className="scene"><div>
         <h2>About six questions find your gaps.</h2>
@@ -44,7 +44,7 @@ export default function Home() {
       <section className="scene last"><div>
         <h2>Then you read it.</h2>
         <p>The first ladder climbs to <cite>Attention Is All You Need</cite>, the paper that introduced the Transformer. {ready} of its {total} lessons are ready, and the rest are being written.</p>
-        <p className="actions">{start}<a className="button line" href="#/paper">Open the paper guide</a></p>
+        <p className="actions">{start}<a className="button line" href="#paper">Open the paper guide</a></p>
       </div></section>
     </main>
   )

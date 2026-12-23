@@ -14,11 +14,11 @@ export default function Learn({ id }: { id: string }) {
   const H = ({ n }: { n: number }) => <h2 id={`part-${n}`} tabIndex={-1}>{parts[n]}</h2>
   return (
     <main className="learn">
-      <nav aria-label="In this lesson"><a href={`#/ladder/${id}`}>← Ladder</a><ol>{parts.map((p, n) => <li key={p}><button onClick={() => jump(n)}>{p}</button></li>)}</ol></nav>
+      <nav aria-label="In this lesson"><a href={`#ladder-${id}`}>← Ladder</a><ol>{parts.map((p, n) => <li key={p}><button onClick={() => jump(n)}>{p}</button></li>)}</ol></nav>
       <article>
         <header><h1>{c.title}</h1><p className="lead">{c.line}</p><p className="note">About {l.minutes} minutes, plus the project.</p></header>
         <H n={0} /><p>By the end you’ll be able to:</p><ul>{l.objectives.map(o => <li key={o}><Rich>{o}</Rich></li>)}</ul>
-        <H n={1} />{!l.recall.length && <p>Nothing. This step starts from the ground.</p>}<dl>{l.recall.map(r => <div key={r.concept}><dt><a href={`#/ladder/${r.concept}`}>{ladder.get(r.concept).title}</a></dt><dd><Rich>{r.text}</Rich></dd></div>)}</dl>
+        <H n={1} />{!l.recall.length && <p>Nothing. This step starts from the ground.</p>}<dl>{l.recall.map(r => <div key={r.concept}><dt><a href={`#ladder-${r.concept}`}>{ladder.get(r.concept).title}</a></dt><dd><Rich>{r.text}</Rich></dd></div>)}</dl>
         <H n={2} />{l.theory.map((t, i) => <section key={t.heading}><h3>{t.heading}</h3>{t.body.map(b => <p key={b}><Rich>{b}</Rich></p>)}{i === (l.widget === 'spread' ? 3 : 1) && <W />}</section>)}
         <H n={3} />{l.examples.map(e => <section key={e.title}><h3>{e.title}</h3><ol>{e.steps.map(s => <li key={s}><Rich>{s}</Rich></li>)}</ol></section>)}
         <H n={4} /><p>Try each one before you open the answer. They get harder.</p>{l.problems.map(p => <div className="problem" key={p.ask}><p><Rich>{p.ask}</Rich></p><details><summary>Show the answer</summary><p><Rich>{p.answer}</Rich></p></details></div>)}

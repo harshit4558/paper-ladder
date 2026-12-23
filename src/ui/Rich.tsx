@@ -8,7 +8,7 @@ export function Rich({ children }: { children: string }) {
     if (s.startsWith('$$')) return <span key={i} className="display" tabIndex={0} dangerouslySetInnerHTML={tex(s.slice(2, -2), true)} />
     if (s.startsWith('$')) { // keep a full stop on the same line as its formula
       const end = s.lastIndexOf('$')
-      return <span key={i} className={end < 24 ? 'hold' : undefined}><span dangerouslySetInnerHTML={tex(s.slice(1, end), false)} />{s.slice(end + 1)}</span>
+      return <span key={i} className={end < 40 ? 'hold' : undefined}><span dangerouslySetInnerHTML={tex(s.slice(1, end), false)} />{s.slice(end + 1)}</span>
     }
     if (s.startsWith('**')) return <strong key={i}>{s.slice(2, -2)}</strong>
     if (s.startsWith('http')) return <a key={i} href={s}>{s.replace(/^https?:\/\/(www\.)?/, '')}</a>

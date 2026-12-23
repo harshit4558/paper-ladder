@@ -36,13 +36,13 @@ export function Gate({ lesson }: { lesson: Lesson }) {
     <div className="gate">
       <div className="streak" role="img" aria-label={`${streak} of ${GATE_STREAK} in a row`}>{Array.from({ length: GATE_STREAK }, (_, i) => <i key={i} className={i < streak ? 'on' : ''} />)}</div>
       {passed ? <div role="status"><h3>You passed {ladder.get(lesson.id).title.replace(/^The /, 'the ')}.</h3><p>We’ll check it again in a few days, because remembering later is the real test.</p>
-          <p className="actions">{onward && <a className="button" href={`#/ladder/${onward}`}>Next: {ladder.get(onward).title}</a>}<a className="button line" href="#/ladder">Back to the ladder</a></p></div>
+          <p className="actions">{onward && <a className="button" href={`#ladder-${onward}`}>Next: {ladder.get(onward).title}</a>}<a className="button line" href="#ladder">Back to the ladder</a></p></div>
         : <form onSubmit={e => { e.preventDefault(); result ? next() : check() }}>
           <p className="ask"><Rich>{q.ask}</Rich></p>
           <label>Your answer<input ref={input} value={text} readOnly={!!result} onChange={e => { setText(e.target.value); setBad(false) }} autoComplete="off" aria-invalid={bad} aria-describedby="gate-help" /></label>
           <p id="gate-help" className="note" role={bad ? 'alert' : undefined}>{bad ? 'Enter one number, such as 4, −2.5 or 3/10.' : 'A number or a fraction.'}</p>
           {result && <div className={`result ${result}`} role="status"><b>{result === 'right' ? 'Correct.' : `Not this time. The answer is ${String(q.answer).replace('-', '−')}.`}</b> <Rich>{q.because}</Rich>
-            {result === 'wrong' && <p>Your run starts again. {lesson.gate.revisit[0] === lesson.id ? <>If this keeps happening, go back to the worked examples above.</> : <>If this keeps happening, look back at {lesson.gate.revisit.map((id, i) => <span key={id}>{i > 0 && ' and '}<a href={`#/ladder/${id}`}>{ladder.get(id).title.toLowerCase()}</a></span>)}.</>}</p>}</div>}
+            {result === 'wrong' && <p>Your run starts again. {lesson.gate.revisit[0] === lesson.id ? <>If this keeps happening, go back to the worked examples above.</> : <>If this keeps happening, look back at {lesson.gate.revisit.map((id, i) => <span key={id}>{i > 0 && ' and '}<a href={`#ladder-${id}`}>{ladder.get(id).title.toLowerCase()}</a></span>)}.</>}</p>}</div>}
           <button className="button">{result ? 'Next question' : 'Check answer'}</button>
         </form>}
     </div>

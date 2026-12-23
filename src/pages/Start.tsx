@@ -20,7 +20,7 @@ export default function Start({ onDraft }: { onDraft: (p: Progress | null) => vo
       <h1 ref={head} tabIndex={-1}>{todo.length ? `You have ${todo.length} steps to climb.` : 'You’re ready for the paper.'}</h1>
       <p>{known ? `Your answers suggest you already know ${known} of the ${known + todo.length} concepts.` : 'You’re starting from the ground, and the first steps assume nothing.'} {todo[0] && <>Your first step is <b>{ladder.get(todo[0]).title.toLowerCase()}</b>.</>}</p>
       <p className="note">A short quiz can be wrong. You can open any step on the ladder.</p>
-      <p className="actions"><button className="button" onClick={() => { save({ progress: p, placed: true }); location.hash = todo.length ? '#/ladder' : '#/paper' }}>{todo.length ? 'Show my ladder' : 'Open the paper guide'}</button></p>
+      <p className="actions"><button className="button" onClick={() => { save({ progress: p, placed: true }); location.hash = todo.length ? '#ladder' : '#paper' }}>{todo.length ? 'Show my ladder' : 'Open the paper guide'}</button></p>
     </div></main>
   }
   return <main className="stage"><form className="card" onSubmit={e => { e.preventDefault(); if (picked) go() }}>

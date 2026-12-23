@@ -20,16 +20,16 @@ async function journey(name, opts) {
     await page.evaluate(a => scrollTo(0, a * (document.documentElement.scrollHeight - innerHeight)), at); await page.waitForTimeout(1500); await shot(`home${i}`)
   }
   await wide('home')
-  await page.goto(`${url}#/start`); await page.waitForTimeout(1500); await shot('quiz')
+  await page.goto(`${url}#start`); await page.waitForTimeout(1500); await shot('quiz')
   let asked = 0
   while (await page.locator('fieldset').count()) { // answers "I don't know" after two guesses
     await page.locator('.option').nth(asked < 2 ? 0 : 4).click(); await page.getByRole('button', { name: 'Next' }).click(); if (++asked > 12) throw new Error('quiz never ended')
   }
   await page.waitForTimeout(1200); await shot('quiz-end'); console.log(name, 'questions', asked)
   await page.getByRole('button', { name: /ladder|guide/ }).click(); await page.waitForTimeout(1600); await shot('ladder'); await wide('ladder')
-  await page.goto(`${url}#/ladder/attention`); await page.waitForTimeout(1800); await shot('ladder-attention')
+  await page.goto(`${url}#ladder-attention`); await page.waitForTimeout(1800); await shot('ladder-attention')
   for (const id of ['vectors', 'probability', 'embeddings', 'dot', 'softmax', 'attention']) {
-    await page.goto(`${url}#/learn/${id}`); await page.waitForTimeout(400); await wide(id); if (id === 'dot') await shot('lesson')
+    await page.goto(`${url}#learn-${id}`); await page.waitForTimeout(400); await wide(id); if (id === 'dot') await shot('lesson')
     await page.locator('.widget').scrollIntoViewIfNeeded(); await page.waitForTimeout(200); await shot(`widget-${id}`)
     if (await page.locator('.katex-error').count()) problems.push(`${name}: broken maths in ${id}`)
   }
@@ -39,9 +39,11 @@ async function journey(name, opts) {
   if (!(await page.getByRole('alert').count())) problems.push(`${name}: nonsense answer was not explained`)
   await box.fill('99999'); await page.getByRole('button', { name: 'Check answer' }).click(); await page.locator('.gate').scrollIntoViewIfNeeded(); await shot('gate-miss')
   if (!(await page.locator('.result.wrong').count())) problems.push(`${name}: wrong answer accepted`)
-  await page.goto(`${url}#/paper`); await page.waitForTimeout(400); await shot('paper'); await wide('paper')
-  await page.reload(); await page.goto(`${url}#/ladder`); await page.waitForTimeout(800)
+  await page.goto(`${url}#paper`); await page.waitForTimeout(400); await shot('paper'); await wide('paper')
+  await page.reload(); await page.goto(`${url}#ladder`); await page.waitForTimeout(800)
   if (await page.getByRole('link', { name: 'Find my gaps' }).count()) problems.push(`${name}: progress was lost after a reload`)
+  await page.getByRole('button', { name: 'Start over' }).click(); await page.getByRole('button', { name: /Clear it/ }).click(); await page.waitForTimeout(500)
+  if (!(await page.locator('fieldset').count())) problems.push(`${name}: start over did not reopen the quiz`)
   await ctx.close()
 }
 async function fps() { // alone, so other tabs don't slow it down

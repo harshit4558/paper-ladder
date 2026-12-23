@@ -16,13 +16,13 @@ import { useRoute, useSaved } from './store'
 const World = lazy(() => import('./ui/World'))
 
 function App() {
-  const [page = '', id = ''] = useRoute().split('/'), { progress, placed } = useSaved(), [draft, setDraft] = useState<Progress | null>(null)
+  const [page = '', id = ''] = useRoute().split('-'), { progress, placed } = useSaved(), [draft, setDraft] = useState<Progress | null>(null)
   const next = climb(ladder, progress)[0], focus = ladder.byId.has(id) ? id : placed ? next ?? 'paper' : 'vectors'
   const reading = page === 'paper' || (page === 'learn' && !!lessons[id])
   useEffect(() => { document.title = page === 'learn' && lessons[id] ? `${ladder.get(id).title} · Paper Ladder` : page === 'paper' ? 'Paper guide · Paper Ladder' : 'Paper Ladder' }, [page, id])
   return <>
-    <Suspense fallback={<div className="world" />}><World progress={draft ?? progress} placed={placed} focus={page === 'ladder' ? focus : undefined} active={!reading} side onPick={page === 'ladder' ? x => { location.hash = `#/ladder/${x}` } : undefined} /></Suspense>
-    <header className={`top${reading ? ' ink' : ''}`}><a href="#/" className="brand">Paper Ladder</a><nav aria-label="Main"><a href="#/ladder">Ladder</a><a href="#/paper">Paper</a></nav></header>
+    <Suspense fallback={<div className="world" />}><World progress={draft ?? progress} placed={placed} focus={page === 'ladder' ? focus : undefined} active={!reading} side onPick={page === 'ladder' ? x => { location.hash = `#ladder-${x}` } : undefined} /></Suspense>
+    <header className={`top${reading ? ' ink' : ''}`}><a href="#" className="brand">Paper Ladder</a><nav aria-label="Main"><a href="#ladder">Ladder</a><a href="#paper">Paper</a></nav></header>
     {page === 'start' ? <Start onDraft={setDraft} /> : page === 'ladder' ? <Ladder id={focus} /> : reading ? (page === 'paper' ? <Paper /> : <Learn id={id} />) : <Home />}
   </>
 }

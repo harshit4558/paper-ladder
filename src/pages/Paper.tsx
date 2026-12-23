@@ -14,7 +14,7 @@ export default function Paper() {
       {paper.sections.map(s => {
         const gaps = s.needs.filter(n => !isKnown(progress, n))
         return <section key={s.n} className="part"><h2><span>{s.n}</span> {s.title}</h2><p>{s.plain}</p><p><b>As you read:</b> {s.look}</p>
-          <p className="note">{placed && !gaps.length ? 'You know everything this section needs.' : <>{placed ? 'Learn first: ' : 'It uses: '}{(placed ? gaps : s.needs).map((n, i) => <span key={n}>{i > 0 && ', '}<a href={`#/ladder/${n}`}>{ladder.get(n).title.toLowerCase()}</a></span>)}.</>}</p>
+          <p className="note">{placed && !gaps.length ? 'You know everything this section needs.' : <>{placed ? 'Learn first: ' : 'It uses: '}{(placed ? gaps : s.needs).map((n, i) => <span key={n}>{i > 0 && ', '}<a href={`#ladder-${n}`}>{ladder.get(n).title.toLowerCase()}</a></span>)}.</>}</p>
           <p><a href={`${paper.html}#${s.anchor}`}>Read section {s.n} on arXiv</a></p></section>
       })}
     </article></main>
