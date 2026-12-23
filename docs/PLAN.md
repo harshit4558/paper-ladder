@@ -20,12 +20,31 @@
 7. **Audio:** the two-voice design from paper2audio.
 8. **Accounts and shared ladders.**
 
+## Any paper: how it works
+Everything runs in the visitor's browser with their own Claude key, so a public site has no server to pay for and no shared key to steal.
+
+1. **Get the paper.** A PDF, or a link. arXiv lets a page fetch its PDFs. Sites that don't get a clear request to download the file and drop it in.
+2. **Map it.** Claude (`claude-opus-5-6`) reads the PDF and returns concepts, links with reasons, quiz questions and a guide to each section, in a fixed JSON shape.
+3. **Check the shape.** Code checks ids, loops, depth and options. Problems go back to Claude once, and then we stop.
+4. **Check the content.** Claude answers its own quiz without the answer key and judges every link. Wrong links go. Doubtful questions are rewritten, answered again, and dropped if they still fail.
+5. **Write lessons on request.** One concept at a time, so nobody pays for lessons they skip. Gate questions get the same blind check, and at least six must survive.
+
+| Decision | Why |
+|---|---|
+| Spending limit checked before every request, at the dearest rate it could cost | The limit has to hold, not only be reported afterwards |
+| Key kept for the tab only, never in saved data; the page may only run its own code | A leaked key costs the visitor money |
+| Web links removed from everything Claude writes; books open a search instead | Made-up references are common |
+| The PDF isn't stored | Papers can be private, and lessons work from the map |
+| Generated work says that nobody has reviewed it | The second check is still the same model, so it misses shared mistakes |
+
 ## Build order
 - [x] A. Engine, Transformer ladder, website, first six lessons (a full path to queries, keys and values)
-- [ ] B. The other 12 lessons
-- [ ] C. Any-paper pipeline (Claude API, needs sign-in and a spending limit)
-- [ ] D. Audio
-- [ ] E. Accounts, hosting, sharing
+- [x] B. Any-paper pipeline: upload or link, checked ladder, lessons on request, save and open files. Tested against a stand-in for the API; **not yet run on a real paper**
+- [ ] C. Run it on ten real papers from different fields, read the results, and tune the prompts
+- [ ] D. The other 12 Transformer lessons
+- [ ] E. Shared ladders: publish one that a person has reviewed
+- [ ] F. Audio
+- [ ] G. Accounts, and a server with its own key for people without one
 
 ## Rules for content
 - All ten RKTCA parts are present, or the lesson does not ship. A test enforces this.

@@ -32,7 +32,7 @@ export function answerPlacement(g: Graph, p: Progress, id: string, right: boolea
 }
 
 /** Everything still to learn, in an order that never skips a prerequisite. */
-export const climb = (g: Graph, p: Progress) => g.order().filter(id => g.get(id).question && !isKnown(p, id))
+export const climb = (g: Graph, p: Progress) => g.order().filter(id => id !== 'paper' && !isKnown(p, id))
 export const ready = (g: Graph, p: Progress, id: string) => g.get(id).needs.every(n => isKnown(p, n.id))
 
 export function passGate(p: Progress, id: string, now: number): Progress {

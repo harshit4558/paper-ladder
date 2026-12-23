@@ -16,9 +16,19 @@ async function open(name, opts) {
 }
 async function journey(name, opts) {
   const { ctx, page, shot, wide } = await open(name, opts)
-  for (const [i, at] of [0, 0.27, 0.5, 0.73, 1].entries()) {
-    await page.evaluate(a => scrollTo(0, a * (document.documentElement.scrollHeight - innerHeight)), at); await page.waitForTimeout(1500); await shot(`home${i}`)
-  }
+  const chapter = async (n, part = 0.5) => { await page.evaluate(([n, part]) => { const c = document.querySelectorAll('.chapter')[n]; scrollTo(0, c.offsetTop + (c.offsetHeight - innerHeight) * part) }, [n, part]); await page.waitForTimeout(2600) }
+  await shot('home0')
+  const { width, height } = page.viewportSize(), phone = name === 'phone', poke = (x, y) => (phone ? page.touchscreen.tap(x * width, y * height) : page.mouse.click(x * width, y * height))
+  await poke(phone ? 0.5 : 0.7, phone ? 0.3 : 0.5); await page.waitForTimeout(350); await shot('home0-burst')
+  await page.evaluate(() => scrollTo(0, innerHeight * 0.85)); await page.waitForTimeout(1500); await shot('home01')
+  await chapter(1, 0.5); await shot('home1')
+  if (!phone) { await page.mouse.move(width * 0.7, height * 0.5); await page.waitForTimeout(900); await shot('home1-touch'); if (!/rests on/.test(await page.locator('.climbing .hint').innerText())) problems.push('touching a sheet did nothing') }
+  await chapter(2); await shot('home2'); await page.getByRole('button', { name: 'slept' }).click(); await page.waitForTimeout(1300); await shot('home2-slept')
+  await chapter(3); for (let i = 0; i < 3; i++) { await page.getByRole('button', { name: 'Drop a ball' }).click(); await page.waitForTimeout(300) }
+  await poke(phone ? 0.45 : 0.62, phone ? 0.3 : 0.45); await page.waitForTimeout(4500); await shot('home3')
+  if (!/error of/.test(await page.locator('.chapter').nth(3).locator('.hint').innerText())) problems.push(`${name}: the ball never landed`)
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight - innerHeight * 1.45)); await page.waitForTimeout(1800); await shot('home34')
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(3000); await shot('home4')
   await wide('home')
   await page.goto(`${url}#start`); await page.waitForTimeout(1500); await shot('quiz')
   let asked = 0

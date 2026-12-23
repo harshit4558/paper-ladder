@@ -1,5 +1,6 @@
-export interface Section { n: string; title: string; anchor: string; needs: string[]; plain: string; look: string }
-export const paper = {
+export interface Section { n: string; title: string; anchor?: string; needs: string[]; plain: string; look: string }
+export interface PaperInfo { title: string; authors: string; year: number; abs?: string; html?: string; sections: Section[] }
+export const paper: PaperInfo = {
   title: 'Attention Is All You Need', authors: 'Vaswani and seven co-authors', year: 2017,
   abs: 'https://arxiv.org/abs/1706.03762', html: 'https://arxiv.org/html/1706.03762',
   sections: [
@@ -12,5 +13,5 @@ export const paper = {
     { n: '4', title: 'Why self-attention', anchor: 'S4', needs: ['selfattention', 'matmul'], plain: 'Three designs are compared on work per layer, how much must happen in sequence, and how many steps separate two distant words. Self-attention does well on the last two, but its work grows with the square of the sentence length.', look: 'In Table 1, find the column where self-attention is not the best choice for long inputs.' },
     { n: '5', title: 'Training', anchor: 'S5', needs: ['training', 'backprop'], plain: 'The learning rate rises for 4,000 steps and then falls. Dropout and label smoothing keep the model from becoming too certain.', look: 'Label smoothing hurts one measure and helps another. Which ones?' },
     { n: '6', title: 'Results', anchor: 'S6', needs: ['block', 'training'], plain: 'The large model scored 28.4 BLEU on English to German and 41.8 on English to French, using less training compute than the models it was compared with. Table 3 then changes one part at a time to see what matters.', look: 'In Table 3, find what happens with a single head.' },
-  ] satisfies Section[],
+  ],
 }

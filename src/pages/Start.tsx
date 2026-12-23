@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ladder } from '../data/concepts'
+import { ladder } from '../data/current'
 import { answerPlacement, climb, nextQuestion, type Progress } from '../engine/progress'
 import { rng, shuffle } from '../engine/rng'
 import { look, save } from '../store'
@@ -27,7 +27,7 @@ export default function Start({ onDraft }: { onDraft: (p: Progress | null) => vo
     <p className="count">Question {asked + 1}. {left} {left === 1 ? 'concept' : 'concepts'} still to place.</p>
     <h1 ref={head} tabIndex={-1} className="ask"><Rich>{q.ask}</Rich></h1>
     <fieldset><legend className="sr">Choose an answer</legend>
-      {[...options, 'I don’t know'].map(o => <label key={o} className={`option${picked === o ? ' on' : ''}`}><input type="radio" name="a" checked={picked === o} onChange={() => setPicked(o)} /><span>{o}</span></label>)}
+      {[...options, 'I don’t know'].map(o => <label key={o} className={`option${picked === o ? ' on' : ''}`}><input type="radio" name="a" checked={picked === o} onChange={() => setPicked(o)} /><span><Rich>{o}</Rich></span></label>)}
     </fieldset>
     <button className="button" disabled={!picked}>Next</button>
   </form></main>

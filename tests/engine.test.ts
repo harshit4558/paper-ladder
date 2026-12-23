@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Graph } from '../src/engine/graph'
+import { descend, EDGE, hill, isFlat, lowest } from '../src/engine/hill'
 import { ladder } from '../src/data/concepts'
 import { paper } from '../src/data/paper'
 import { answerPlacement, climb, isKnown, nextQuestion, nextStreak, passGate, ready, reviewDue, type Progress } from '../src/engine/progress'
@@ -50,6 +51,20 @@ describe('placement', () => {
   it('always leaves a next step that is ready to learn', () => {
     let { p } = place(new Set(['vectors']))
     while (climb(ladder, p).length) { const n = climb(ladder, p)[0]!; expect(ready(ladder, p, n)).toBe(true); p = passGate(p, n, 0) }
+  })
+})
+
+describe('the landscape', () => {
+  it('always rolls downhill, stays on the map and comes to rest', () => {
+    let best = 0, stuck = 0, uphill = 0
+    for (let i = 0; i < 400; i++) {
+      let x = ((i % 20) / 19 - 0.5) * 2 * EDGE, z = (Math.floor(i / 20) / 19 - 0.5) * 2 * EDGE, steps = 0
+      while (!isFlat(x, z) && steps < 780) { const [a, b] = descend(x, z, 0.012); if (hill(a, b) > hill(x, z) + 1e-9) uphill++; x = a; z = b; steps++ }
+      expect(Math.max(Math.abs(x), Math.abs(z))).toBeLessThanOrEqual(EDGE + 1e-6)
+      if (hill(x, z) - lowest < 0.05) best++; else stuck++
+    }
+    expect(uphill).toBe(0)
+    expect(best).toBeGreaterThan(60); expect(stuck).toBeGreaterThan(60) // both endings are worth seeing
   })
 })
 
